@@ -1876,7 +1876,7 @@
 
     <div class="row">
       <label>順番をシャッフル</label>
-      <div class="toggle" id="shuffle-toggle"><div class="dot"></div></div>
+      <div class="toggle on" id="shuffle-toggle"><div class="dot"></div></div>
     </div>
 
     <div class="row">
@@ -1888,10 +1888,10 @@
       <label>QR・案内文の設定<span class="hint">投稿先URLと画面上部の案内文</span></label>
     </div>
     <div class="qr-field visible" id="qr-field">
-      <input type="text" id="qr-url" placeholder="投稿先URL①(例:写真投稿フォームのリンク)">
+      <input type="text" id="qr-url" placeholder="投稿先URL①(例:写真投稿フォームのリンク)" value="https://uchi-uchisan.github.io/misafes-photo/">
       <span class="hint">Googleフォームなど、写真を送ってもらいたいリンクを貼ってください</span>
 
-      <input type="text" id="qr-url2" placeholder="投稿先URL②(例:曲リクエストページのリンク)" style="margin-top:14px;">
+      <input type="text" id="qr-url2" placeholder="投稿先URL②(例:曲リクエストページのリンク)" style="margin-top:14px;" value="https://uchi-uchisan.github.io/misafes-ranking/">
       <span class="hint">曲リクエストなど、2つ目のリンクがあれば貼ってください</span>
 
       <div id="ticker-list" style="margin-top:14px;">
@@ -1968,6 +1968,7 @@
       <div class="eyebrow">みさフェス 操作パネル</div>
       <h1 style="font-size:19px; margin-bottom:4px;">スライドショー操作中</h1>
       <div class="cp-status" id="cp-status">🟡 表示ウィンドウに接続しています...</div>
+      <div class="cp-status" id="cp-folder-load-status" style="display:none; font-size:12px; opacity:0.85; margin-top:4px;"></div>
     </div>
 
     <div class="cp-counter" id="cp-counter">- / -</div>
@@ -6777,7 +6778,7 @@ if(isDisplay){
   }
 
   function extractYouTubeId_(url){
-    const m = url.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([a-zA-Z0-9_-]{6,})/);
+    const m = url.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/|live\/)|youtu\.be\/)([a-zA-Z0-9_-]{6,})/);
     return m ? m[1] : '';
   }
 
@@ -7074,6 +7075,7 @@ if(isDisplay){
   function startSponsorThanksTimer_(intervalMin){
     clearInterval(window.__sponsorThanksTimer);
     if(!window.__sponsorThanksSlideObj) return;
+
     window.__sponsorThanksTimer = setInterval(() => {
       // フォルダ切り替えなどでインデックスが変わっている可能性があるため、その都度、今の位置を調べ直す
       const idx = slides.indexOf(window.__sponsorThanksSlideObj);
@@ -7089,14 +7091,23 @@ if(isDisplay){
   // 大量の写真を、一度に全部ではなく、少しずつ(バッチ単位)処理する
   // (一気に処理すると、ピーク時のメモリ使用量が跳ね上がり、
   //  「メモリが不足しているため、このページを開けません」の原因になるため)
-  async function processInBatches_(items, batchSize, worker){
+  async function processInBatches_(items, batchSize, worker, onProgress){
     const results = [];
     for(let i = 0; i < items.length; i += batchSize){
       const batch = items.slice(i, i + batchSize);
       const batchResults = await Promise.all(batch.map((item, j) => worker(item, i + j)));
       results.push(...batchResults);
+      if(onProgress) onProgress(Math.min(i + batchSize, items.length), items.length);
     }
     return results;
+  }
+
+  // 読み込み中の進捗(あと何枚で終わるか)を、画面の読み込み中メッセージに反映する
+  function updateLoadingProgress_(done, total){
+    const el = document.getElementById('loading-progress-text');
+    if(!el || !total) return;
+    const pct = Math.round(done / total * 100);
+    el.textContent = `${done} / ${total} 枚 (${pct}%)`;
   }
 
   // 再生中に、表示するフォルダ(写真セット)を丸ごと切り替える(準備フェーズ:裏側で先に読み込んでおくだけ)
@@ -7148,7 +7159,7 @@ if(isDisplay){
       caption: captions[i] || '',
       style: styles[i] || null,
       isLocalFolder: true // 「フォルダの切り替え」機能で、このスライドだけを対象に入れ替えるための印
-    }));
+    }), updateLoadingProgress_);
 
     // 防災コーナー専用の写真(通常のスライドとは別で管理する)
     disasterSlides = disasterFiles && disasterFiles.length > 0
@@ -7225,15 +7236,19 @@ if(isDisplay){
     document.documentElement.requestFullscreen?.().catch(() => {});
     startOverlay.classList.add('hidden');
 
-    // 写真の枚数が多いと、準備に時間がかかることがあるため、その間は「読み込み中」を表示しておく
+    // 写真の枚数が多いと、準備に時間がかかることがあるため、その間は「読み込み中」を、進捗つきで表示しておく
     const loadingEl = document.createElement('div');
     loadingEl.id = 'display-loading-notice';
-    loadingEl.style.cssText = 'position:fixed; inset:0; z-index:9999; display:flex; align-items:center; justify-content:center; background:#0d0a06; color:#e9e4d8; font-size:22px; font-family:sans-serif;';
-    loadingEl.textContent = '📷 写真を読み込んでいます…しばらくお待ちください';
+    loadingEl.style.cssText = 'position:fixed; inset:0; z-index:9999; display:flex; flex-direction:column; gap:14px; align-items:center; justify-content:center; background:#0d0a06; color:#e9e4d8; font-size:22px; font-family:sans-serif; text-align:center; padding:20px;';
+    loadingEl.innerHTML = '📷 写真を読み込んでいます…しばらくお待ちください<br>' +
+      '<span id="loading-progress-text" style="font-size:16px; opacity:0.75;">準備しています…</span>';
     document.body.appendChild(loadingEl);
 
     initializeFromPayload(pendingInit).then(() => {
       loadingEl.remove();
+      // 最初のフォルダの読み込みが終わったことを、操作パネルに知らせる
+      // (操作パネル側は、これを合図に残りのフォルダを順番に裏側で読み込み始める)
+      if(window.opener) window.opener.postMessage({ type: 'initComplete' }, '*');
     });
   });
 
@@ -7379,6 +7394,30 @@ if(isDisplay){
         updateCounter();
       })();
     }
+    // フォルダ別に登録した写真セットを、順番に(フォルダ1→2→3…)裏側で読み込んで、再生中の列に継ぎ足していく
+    // すでに再生が始まった後に裏で読み込むので、会場画面には何も表示しない。
+    // 最後のフォルダが読み込み終わったタイミングだけ、全体を一度だけランダムにシャッフルし直す。
+    if(msg.type === 'appendFolderSlides'){
+      (async () => {
+        const startIndex = slides.length;
+        const newSlides = await processInBatches_(msg.files, 20, async f => ({
+          url: await createResizedImageUrl_(f, 2400),
+          caption: '',
+          style: null,
+          isLocalFolder: true
+        }));
+        slides = slides.concat(newSlides);
+        const newIndices = newSlides.map((_, i) => startIndex + i);
+        order = order.concat(newIndices);
+        if(msg.isLast && shuffleOn){
+          order = shuffleArray(order);
+        }
+        updateCounter();
+        if(window.opener){
+          window.opener.postMessage({ type: 'folderAppended', name: msg.name, count: newSlides.length, isLast: !!msg.isLast }, '*');
+        }
+      })();
+    }
     if(msg.type === 'addPhotoByUrl'){
       const startIndex = slides.length;
       slides.push({ url: msg.url, caption: msg.caption || '', style: msg.style || null, isApproved: true });
@@ -7466,7 +7505,7 @@ if(isDisplay){
 }else{
 
   let slides = []; // { file, caption }
-  let shuffleOn = false;
+  let shuffleOn = true; // 最初はランダム再生をオンにしておく
   let loopOn = true;
   let childWin = null;
   let childClosedPoll = null;
@@ -8907,14 +8946,54 @@ if(isDisplay){
       renderSponsorPlayButtons();
     });
 
+    // 名前付きフォルダを登録しておいた場合は、フォルダ1(+簡易追加した写真)だけをまず読み込んで
+    // すぐ再生を始め、フォルダ2以降は再生が始まった後、裏側で順番に読み込んで継ぎ足していく。
+    // (登録していなければ、これまで通り全部まとめて読み込んでから再生開始)
+    const useProgressiveFolders_ = namedFolders.length > 0;
+    const folderLoadQueue_ = useProgressiveFolders_ ? namedFolders.slice(1) : [];
+    const initialFiles_ = slides.map(s => s.file).concat(useProgressiveFolders_ ? namedFolders[0].files : []);
+    const initialCaptions_ = slides.map(s => s.caption).concat(useProgressiveFolders_ ? namedFolders[0].files.map(() => '') : []);
+    const initialStyles_ = slides.map(s => s.style || null).concat(useProgressiveFolders_ ? namedFolders[0].files.map(() => null) : []);
+
+    const folderStatusEl_ = document.getElementById('cp-folder-load-status');
+    function sendNextQueuedFolder_(){
+      if(folderLoadQueue_.length === 0) return;
+      const group = folderLoadQueue_.shift();
+      const isLast = folderLoadQueue_.length === 0;
+      if(folderStatusEl_){
+        folderStatusEl_.style.display = 'block';
+        folderStatusEl_.textContent = `📂「${group.name}」を裏側で読み込み中…(残り${folderLoadQueue_.length}セット)`;
+      }
+      childWin.postMessage({ type: 'appendFolderSlides', files: group.files, name: group.name, isLast }, '*');
+    }
+    if(useProgressiveFolders_){
+      window.addEventListener('message', function onInitComplete(ev){
+        if(ev.source !== childWin || !ev.data || ev.data.type !== 'initComplete') return;
+        window.removeEventListener('message', onInitComplete);
+        sendNextQueuedFolder_();
+      });
+      window.addEventListener('message', function onFolderAppended(ev){
+        if(ev.source !== childWin || !ev.data || ev.data.type !== 'folderAppended') return;
+        if(ev.data.isLast){
+          window.removeEventListener('message', onFolderAppended);
+          if(folderStatusEl_){
+            folderStatusEl_.textContent = '✅ すべての写真セットの読み込みが完了し、全体をシャッフルしました';
+            setTimeout(() => { folderStatusEl_.style.display = 'none'; }, 8000);
+          }
+        }else{
+          sendNextQueuedFolder_();
+        }
+      });
+    }
+
     function onReady(e){
       if(e.source !== childWin || !e.data || e.data.type !== 'ready') return;
       window.removeEventListener('message', onReady);
       childWin.postMessage({
         type: 'init',
-        files: slides.map(s => s.file),
-        captions: slides.map(s => s.caption),
-        styles: slides.map(s => s.style || null),
+        files: initialFiles_,
+        captions: initialCaptions_,
+        styles: initialStyles_,
         disasterFiles: disasterSetupFiles,
         sponsorThanksFile: sponsorThanksFile,
         sponsorThanksText: document.getElementById('sponsor-thanks-no-text-toggle').checked ? '' : document.getElementById('sponsor-thanks-text-input').value.trim(),
