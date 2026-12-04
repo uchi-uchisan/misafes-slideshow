@@ -1816,7 +1816,7 @@
 
     <button type="button" id="folder-btn" class="folder-select-btn">📁 フォルダを選択して追加</button>
     <input type="file" id="folder-input" webkitdirectory style="display:none;">
-    <div class="hint" style="margin-top:4px;">これが「フォルダ別に登録」です。何回でも押せて、押すたびにフォルダごとに分けて登録されます(例:午前用・午後用)</div>
+    <div style="margin-top:4px; font-size:11px; color:rgba(233,228,216,0.75);">これが「フォルダ別に登録」です。何回でも押せて、押すたびにフォルダごとに分けて登録されます(例:午前用・午後用)</div>
 
     <div class="count-row">
       <span>選択中の写真</span>
@@ -1898,7 +1898,7 @@
       <div id="ticker-list" style="margin-top:14px;">
         <div class="ticker-item">
           <input type="text" class="ticker-text-input" value="QRコードから写真・感想やメッセージを送ってください/写真がなくてもOKです/撮影の際は第三者の顔が映り込まないようご配慮ください">
-          <button type="button" class="remove-ticker">✕</button>
+          <button type="button" class="remove-ticker">×</button>
         </div>
       </div>
       <button type="button" id="add-ticker-btn" class="add-ticker-btn">＋ 文言を追加</button>
@@ -1958,7 +1958,7 @@
       <div id="notice-input-audio-name" style="font-size:11px; color:rgba(233,228,216,0.5); margin-top:4px;"></div>
     </div>
     <button id="notice-input-ok-btn">この内容で表示する</button>
-    <button id="notice-input-cancel-btn">✕ キャンセル</button>
+    <button id="notice-input-cancel-btn">× キャンセル</button>
   </div>
 </div>
 
@@ -2106,7 +2106,7 @@
       <button type="button" id="lottery-manual-btn">📢 この数字を表示する</button>
       <div class="note" style="margin:-4px 0 10px; font-size:11px;">別の抽選機(ガラガラ抽選器など)を使う場合は、こちらでその結果の数字を入力して、会場画面に表示できます。表示後は、待機画面のまま次の番号を待ちます。</div>
 
-      <button type="button" id="lottery-close-btn">✕ 抽選演出を閉じる</button>
+      <button type="button" id="lottery-close-btn">× 抽選演出を閉じる</button>
     </div>
 
     <button type="button" id="disaster-section-toggle" class="cp-section-toggle">🚨 防災コーナー ▼</button>
@@ -2123,7 +2123,7 @@
       </div>
       <button type="button" id="disaster-telop-only-btn">📢 テロップだけ先に表示(写真は切り替えない)</button>
       <button type="button" id="disaster-start-btn">🚨 防災コーナーを開始(写真も切り替える)</button>
-      <button type="button" id="disaster-stop-btn">✕ 防災コーナーを終了(通常表示に戻す)</button>
+      <button type="button" id="disaster-stop-btn">× 防災コーナーを終了(通常表示に戻す)</button>
       <div class="note" style="margin:6px 0 10px; font-size:11px;">開始すると、設定画面で選んだ「防災関連の写真」だけが流れ、それ以外のスライドは一時的に表示されません。</div>
     </div>
 
@@ -2185,7 +2185,7 @@
         <label class="cp-sponsor-mute-label">
           <input type="checkbox" id="cp-sponsor-mute" checked> 🔇 音を消す
         </label>
-        <button id="cp-sponsor-close-btn">✕ 閉じる</button>
+        <button id="cp-sponsor-close-btn">× 閉じる</button>
       </div>
     </div>
   </div>
@@ -2707,7 +2707,7 @@
         <div class="mf-setup-note">スピーカーの近くにマイクを置いて、音楽を拾える状態にしてください。マイク経由は、周りの音や部屋の反響の影響を受けやすいため、タブ音声が使えない場合の代わりとしてお使いください。</div>
         <button id="mf-setup-start-btn">▶ マイクで開始する</button>
       </div>
-      <button id="mf-setup-cancel-btn">✕ キャンセル</button>
+      <button id="mf-setup-cancel-btn">× キャンセル</button>
     </div>
   </div>
   <div id="qr-overlay" class="qr-overlay-box">
@@ -2722,7 +2722,7 @@
   <div id="announce-backdrop"></div>
 
   <div id="announce-banner">
-    <div class="close-x" id="announce-close">✕</div>
+    <div class="close-x" id="announce-close">×</div>
     <div class="txt" id="announce-text"></div>
   </div>
 
@@ -5321,7 +5321,7 @@ if(isDisplay){
     if(!closeBtn){
       closeBtn = document.createElement('div');
       closeBtn.id = 'sponsor-close-btn';
-      closeBtn.textContent = '✕ 閉じる';
+      closeBtn.textContent = '× 閉じる';
       overlay.appendChild(closeBtn);
     }
     closeBtn.onclick = closeSponsorVideo;
@@ -8327,7 +8327,7 @@ if(isDisplay){
     namedFolderList.innerHTML = namedFolders.map((g, i) =>
       `<div style="display:flex; align-items:center; justify-content:space-between; padding:4px 0;">
         <span>📁 ${escapeHtmlCP(g.name)}(${g.files.length}枚)</span>
-        <button type="button" data-i="${i}" class="named-folder-remove" style="background:transparent; border:1px solid rgba(233,228,216,0.3); color:rgba(233,228,216,0.6); border-radius:5px; padding:2px 8px; font-size:11px; cursor:pointer;">✕</button>
+        <button type="button" data-i="${i}" class="named-folder-remove" style="background:transparent; border:1px solid rgba(233,228,216,0.3); color:rgba(233,228,216,0.6); border-radius:5px; padding:2px 8px; font-size:11px; cursor:pointer;">×</button>
       </div>`
     ).join('');
     namedFolderList.querySelectorAll('.named-folder-remove').forEach(btn => {
@@ -8359,7 +8359,7 @@ if(isDisplay){
     sponsorListEl.innerHTML = sponsors.map((s, i) => `
       <div class="sponsor-item-row">
         <span class="sponsor-name">${s.type === 'youtube' ? '▶ YouTube' : '🎞'} ${escapeHtmlCP(s.title)}</span>
-        <span class="sponsor-remove" data-idx="${i}">✕</span>
+        <span class="sponsor-remove" data-idx="${i}">×</span>
       </div>
     `).join('');
     sponsorListEl.querySelectorAll('.sponsor-remove').forEach(el => {
@@ -8916,7 +8916,7 @@ if(isDisplay){
   addTickerBtn.addEventListener('click', () => {
     const item = document.createElement('div');
     item.className = 'ticker-item';
-    item.innerHTML = `<input type="text" class="ticker-text-input" placeholder="例:まもなく抽選会です"><button type="button" class="remove-ticker">✕</button>`;
+    item.innerHTML = `<input type="text" class="ticker-text-input" placeholder="例:まもなく抽選会です"><button type="button" class="remove-ticker">×</button>`;
     tickerList.appendChild(item);
     bindRemoveTicker(item.querySelector('.remove-ticker'));
     item.querySelector('input').focus();
