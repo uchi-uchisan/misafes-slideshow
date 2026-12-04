@@ -1816,12 +1816,14 @@
 
     <button type="button" id="folder-btn" class="folder-select-btn">📁 フォルダを選択して追加</button>
     <input type="file" id="folder-input" webkitdirectory style="display:none;">
+    <div class="hint" style="margin-top:4px;">これが「フォルダ別に登録」です。何回でも押せて、押すたびにフォルダごとに分けて登録されます(例:午前用・午後用)</div>
 
     <div class="count-row">
       <span>選択中の写真</span>
       <b id="photo-count">0枚</b>
       <button type="button" id="photo-clear-btn" style="margin-left:auto; padding:4px 10px; font-size:11px; background:transparent; border:1px solid rgba(233,228,216,0.3); color:rgba(233,228,216,0.6); border-radius:6px; cursor:pointer;">クリア</button>
     </div>
+    <div id="named-folder-list" style="width:100%; font-size:12px; color:rgba(233,228,216,0.75); margin-top:2px;"></div>
 
     <div class="row" style="flex-direction:column; align-items:flex-start; gap:6px;">
       <label>🚨 防災関連の写真(任意)<span class="hint">「防災コーナー」で、これだけを流せます</span></label>
@@ -1853,7 +1855,7 @@
     </div>
 
     <div class="row" style="flex-direction:column; align-items:flex-start; gap:6px;">
-      <label>🗂️ 複数フォルダを、名前をつけて登録(任意)<span class="hint">名前を空にすると、フォルダ名・ファイル名から自動でつけます</span></label>
+      <label>🗂️ フォルダに自分で名前をつけたい場合(任意)<span class="hint">上の「フォルダを選択して追加」で登録した分も、一覧は上の方にまとめて表示されます。名前を自分でつけたい時や、フォルダではなくファイルを選んでグループ化したい時はこちら</span></label>
       <div style="display:flex; gap:6px; width:100%;">
         <input type="text" id="named-folder-name-input" placeholder="名前(空でも登録できます)" style="flex:1;">
       </div>
@@ -1863,7 +1865,6 @@
       </div>
       <input type="file" id="named-folder-picker" webkitdirectory style="display:none;">
       <input type="file" id="named-file-picker" accept="image/*" multiple style="display:none;">
-      <div id="named-folder-list" style="width:100%; font-size:12px; color:rgba(233,228,216,0.75); margin-top:4px;"></div>
     </div>
 
     <div class="row">
@@ -8166,7 +8167,18 @@ if(isDisplay){
   });
   fileInput.addEventListener('change', e => handleFiles(e.target.files));
   folderBtn.addEventListener('click', () => folderInput.click());
-  folderInput.addEventListener('change', e => handleFiles(e.target.files));
+  // 「フォルダを選択して追加」=フォルダ別に登録。押すたびに、選んだフォルダを1セットとして分けて登録する
+  // (何回も押して、フォルダ1・フォルダ2・フォルダ3…と分けて登録できる)
+  folderInput.addEventListener('change', e => {
+    const files = Array.from(e.target.files).filter(f => f.type.startsWith('image/'));
+    e.target.value = '';
+    if(files.length === 0) return;
+    const folderName = (files[0].webkitRelativePath || '').split('/')[0] || `フォルダ${namedFolders.length + 1}`;
+    namedFolders.push({ name: folderName, files });
+    renderNamedFolderList_();
+    updateTotalPhotoCount_();
+    updateStartBtnState_();
+  });
 
   function collectFilesFromEntries(entries){
     const files = [];
@@ -8190,17 +8202,25 @@ if(isDisplay){
     return Promise.all(entries.map(readEntry)).then(() => files);
   }
 
+  // 「選択中の写真」の枚数表示を、普通に追加した分+フォルダ別に登録した分の合計で更新する
+  function updateTotalPhotoCount_(){
+    const namedTotal = namedFolders.reduce((sum, g) => sum + g.files.length, 0);
+    photoCount.textContent = (slides.length + namedTotal) + '枚';
+  }
+
   function handleFiles(fileList){
     const imgs = Array.from(fileList).filter(f => f.type.startsWith('image/'));
     slides = slides.concat(imgs.map(f => ({ file: f, caption: '' }))); // 上書きではなく、追加する
-    photoCount.textContent = slides.length + '枚';
+    updateTotalPhotoCount_();
     updateStartBtnState_();
   }
 
   document.getElementById('photo-clear-btn').addEventListener('click', () => {
-    if(slides.length > 0 && !confirm('選択中の写真を、すべてクリアしますか?')) return;
+    if((slides.length > 0 || namedFolders.length > 0) && !confirm('選択中の写真を、すべてクリアしますか?(フォルダ別に登録した分もすべて消えます)')) return;
     slides = [];
-    photoCount.textContent = '0枚';
+    namedFolders = [];
+    renderNamedFolderList_();
+    updateTotalPhotoCount_();
     updateStartBtnState_();
   });
 
@@ -8273,6 +8293,7 @@ if(isDisplay){
     namedFolders.push({ name, files });
     namedFolderNameInput.value = '';
     renderNamedFolderList_();
+    updateTotalPhotoCount_();
     updateStartBtnState_();
   }
 
@@ -8313,6 +8334,7 @@ if(isDisplay){
       btn.addEventListener('click', () => {
         namedFolders.splice(parseInt(btn.dataset.i, 10), 1);
         renderNamedFolderList_();
+        updateTotalPhotoCount_();
         updateStartBtnState_();
       });
     });
