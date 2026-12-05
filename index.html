@@ -788,8 +788,8 @@
     animation: ticker-move linear infinite;
   }
   @keyframes ticker-move{
-    from{ transform: translateX(-100%); }
-    to{ transform: translateX(100vw); }
+    from{ transform: translateX(100vw); }
+    to{ transform: translateX(-100%); }
   }
 
   /* ---------- お知らせバナー ---------- */
@@ -7532,7 +7532,10 @@ if(isDisplay){
   // ---------- 合言葉(裏側の承認・取得系の操作を、正しい合言葉を持つ人だけに限定する) ----------
   // このページのソースコード自体には、合言葉は一切書き込まれていません。
   // 最初に1回だけ入力してもらい、この端末のブラウザだけに保存します。
+  // 合言葉の入力を求めるかどうか。true=合言葉を求める、false=一時的に解除(Apps Script側の TOKEN_CHECK_ENABLED と必ず揃えてください)
+  const ADMIN_TOKEN_REQUIRED_ = true;
   function getAdminToken_(){
+    if(!ADMIN_TOKEN_REQUIRED_) return '';
     let token = localStorage.getItem('misafes_admin_token');
     if(!token){
       window.focus(); // 新しく開いた表示ウィンドウの後ろに隠れて見えなくならないよう、操作パネルを手前に呼び戻す
